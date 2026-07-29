@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="ko">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>약수 게임 made by PEH</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Gaegu:wght@700&family=Jua&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #3c485e;
+      --paper: #fffcf7;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      width: 100%;
+      min-height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      color: var(--ink);
+      font-family: "Jua", sans-serif;
+      cursor: none;
+      user-select: none;
+    }
+
+    button, input { font: inherit; }
+    button { cursor: none; }
+
+    /* 파스텔톤 수학 기호 배경 패턴 */
+    .game-shell {
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      min-height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(135deg, #e3f6ff 0%, #f3ebff 50%, #fff0f5 100%);
+    }
+
+    .math-pattern {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.6;
+      background-image: 
+        radial-gradient(circle at 10% 20%, #ffd3e2 0 40px, transparent 41px),
+        radial-gradient(circle at 90% 15%, #c8f0ff 0 55px, transparent 56px),
+        radial-gradient(circle at 85% 85%, #fff2b2 0 50px, transparent 51px),
+        radial-gradient(circle at 15% 80%, #e2d2ff 0 45px, transparent 46px);
+    }
+
+    /* 귀여운 아기자기 수학 기호 일러스트 Floating 효과 */
+    .math-symbols {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      font-family: 'Fredoka', cursive;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: rgba(140, 150, 210, 0.35);
+    }
+
+    .math-symbol-item {
+      position: absolute;
+      animation: floatSymbol 6s ease-in-out infinite alternate;
+    }
+
+    @keyframes floatSymbol {
+      0% { transform: translateY(0px) rotate(0deg); }
+      100% { transform: translateY(-15px) rotate(10deg); }
+    }
+
+    .header-strip {
+      position: relative;
+      z-index: 5;
+      border-bottom: 3px dashed #bce3ff;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(8px);
+    }
+
+    .title-font { font-family: "Jua", sans-serif; }
+
+    .hud-card {
+      min-width: 100px;
+      border: 3px solid #bce3ff;
+      border-radius: 20px;
+      background: #ffffff;
+      box-shadow: 0 6px 0 #bce3ff;
+    }
+
+    .hud-value {
+      color: #ff6b8b;
+      font-family: "Fredoka", sans-serif;
+    }
+
+    .stage {
+      position: relative;
+      width: min(1100px, 95%);
+      height: calc(100vh - 170px);
+      min-height: 420px;
+      margin: 10px auto 0;
+      overflow: hidden;
+      border: 4px solid #d4ebff;
+      border-radius: 35px 35px 0 0;
+      background: rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 0 30px rgba(200, 225, 255, 0.3);
+    }
+
+    /* 구름 일러스트 배경 */
+    .cloud-bg {
+      position: absolute;
+      bottom: -20px;
+      width: 100%;
+      height: 100px;
+      background: radial-gradient(circle at 50% 100%, #ffffff 60%, transparent 70%);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    /* 일러스트 마스코트 로봇 */
+    .mascot {
+      position: absolute;
+      z-index: 3;
+      right: 3%;
+      bottom: 3%;
+      width: 120px;
+      animation: mascotBob 3s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes mascotBob {
+      0% { transform: translateY(0) rotate(-2deg); }
+      100% { transform: translateY(-10px) rotate(2deg); }
+    }
+
+    .mascot-head {
+      width: 90px;
+      height: 75px;
+      margin: auto;
+      border: 4px solid #6c7a89;
+      border-radius: 24px;
+      background: #ffecb3;
+      box-shadow: inset 0 -6px #ffe082;
+      position: relative;
+    }
+
+    .mascot-eye {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      margin: 24px 8px 0;
+      border-radius: 50%;
+      background: #455a64;
+    }
+
+    .mascot-mouth {
+      width: 20px;
+      height: 10px;
+      margin: 2px auto;
+      border-bottom: 3px solid #455a64;
+      border-radius: 0 0 15px 15px;
+    }
+
+    .bubble-note {
+      position: absolute;
+      right: 125px;
+      bottom: 100px;
+      max-width: 150px;
+      border: 3px solid #ffd1dc;
+      border-radius: 20px;
+      background: #ffffff;
+      box-shadow: 0 4px 0 #ffd1dc;
+      font-family: 'Gaegu', cursive;
+      font-size: 1.2rem;
+    }
+
+    /* 일러스트 느낌의 통통한 풍선 */
+    .balloon {
+      position: absolute;
+      display: grid;
+      width: 100px;
+      height: 115px;
+      place-items: center;
+      border: 4px solid #ffffff;
+      border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+      color: #fff;
+      font-family: "Fredoka", sans-serif;
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-shadow: 0 2px 0 rgba(0,0,0,0.15);
+      box-shadow: inset -8px -10px 0 rgba(0, 0, 0, 0.08), inset 8px 8px 0 rgba(255,255,255,0.4), 0 8px 15px rgba(0,0,0,0.06);
+      transform: translate(-50%, -50%);
+      transition: transform 0.15s ease, filter 0.15s ease;
+      animation: balloonBob var(--bob-duration, 3.5s) ease-in-out infinite alternate;
+    }
+
+    .balloon::before {
+      position: absolute;
+      top: 12px;
+      left: 18px;
+      width: 16px;
+      height: 25px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.5);
+      content: "";
+      transform: rotate(25deg);
+    }
+
+    .balloon::after {
+      position: absolute;
+      bottom: -12px;
+      left: 50%;
+      width: 2px;
+      height: 35px;
+      background: #b0bec5;
+      content: "";
+      transform: translateX(-50%);
+    }
+
+    .balloon:hover { transform: translate(-50%, -50%) scale(1.12); filter: brightness(1.05); }
+    .balloon.popped { pointer-events: none; animation: pop 0.2s ease-out forwards; }
+
+    @keyframes balloonBob {
+      from { transform: translate(-50%, -50%) translateY(-5px) rotate(-2deg); }
+      to { transform: translate(-50%, -50%) translateY(8px) rotate(2deg); }
+    }
+
+    @keyframes pop {
+      to { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+    }
+
+    /* 조준점 커서 */
+    .crosshair {
+      position: fixed;
+      z-index: 99;
+      display: none;
+      width: 50px;
+      height: 50px;
+      margin: -25px 0 0 -25px;
+      pointer-events: none;
+    }
+
+    .crosshair-ring {
+      width: 100%;
+      height: 100%;
+      border: 4px dashed #ff6b8b;
+      border-radius: 50%;
+      animation: spin 8s linear infinite;
+    }
+
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    .overlay {
+      z-index: 40;
+      background: rgba(240, 248, 255, 0.75);
+      backdrop-filter: blur(8px);
+    }
+
+    .panel {
+      border: 4px solid #bce3ff;
+      border-radius: 30px;
+      background: #ffffff;
+      box-shadow: 0 12px 0 #bce3ff, 0 20px 40px rgba(0,0,0,0.08);
+    }
+
+    .action-button {
+      background: #ff85a1;
+      color: white;
+      box-shadow: 0 6px 0 #ff5c81;
+      transition: all 0.15s ease;
+    }
+    .action-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 0 #ff5c81;
+      background: #ff7092;
+    }
+    .action-button:active {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #ff5c81;
+    }
+  </style>
+ </head>
+ <body>
+  <div class="game-shell">
+    <div class="math-pattern"></div>
+    
+    <!-- 파스텔톤 일러스트 수학기호 배경 -->
+    <div class="math-symbols">
+      <span class="math-symbol-item" style="top: 10%; left: 8%;">+</span>
+      <span class="math-symbol-item" style="top: 25%; left: 85%;">÷</span>
+      <span class="math-symbol-item" style="top: 70%; left: 5%;">×</span>
+      <span class="math-symbol-item" style="top: 80%; left: 90%;">−</span>
+      <span class="math-symbol-item" style="top: 15%; left: 50%;">√</span>
+      <span class="math-symbol-item" style="top: 60%; left: 15%;">π</span>
+      <span class="math-symbol-item" style="top: 40%; left: 92%;">=</span>
+    </div>
+
+    <header class="header-strip px-4 py-3">
+     <div class="mx-auto flex w-full max-w-5xl items-center justify-between">
+      <div>
+        <h1 class="title-font text-2xl font-bold text-slate-700">🎈 약수 풍선 팡팡!</h1>
+        <p class="text-xs text-slate-500 font-bold">made by PEH</p>
+      </div>
+      <p class="text-sm font-bold text-slate-600 bg-sky-100 px-4 py-1.5 rounded-full border-2 border-sky-200">
+        제시된 숫자의 <span class="text-pink-500 font-extrabold">약수 풍선</span>을 맞추세요!
+      </p>
+     </div>
+    </header>
+
+    <main class="w-full">
+     <section class="mx-auto flex w-full max-w-5xl gap-3 px-4 py-2" aria-label="게임 현황">
+      <div class="hud-card px-4 py-1.5 text-center">
+       <p class="text-xs font-bold text-slate-400">목표 숫자</p>
+       <p id="target-number" class="hud-value text-3xl font-extrabold">?</p>
+      </div>
+      <div class="hud-card px-4 py-1.5 text-center">
+       <p class="text-xs font-bold text-slate-400">남은 약수</p>
+       <p id="remaining-count" class="hud-value text-3xl font-extrabold">0</p>
+      </div>
+      <div class="hud-card px-4 py-1.5 text-center">
+       <p class="text-xs font-bold text-slate-400">내 점수</p>
+       <p id="score-value" class="hud-value text-3xl font-extrabold">0</p>
+      </div>
+      <!-- 게임 시간 1분 설정 (01:00) -->
+      <div class="hud-card ml-auto px-5 py-1.5 text-center bg-yellow-50 border-yellow-200">
+       <p class="text-xs font-bold text-yellow-600">남은 시간</p>
+       <p id="time-value" class="hud-value text-3xl font-extrabold text-amber-500">01:00</p>
+      </div>
+     </section>
+
+     <section id="game-stage" class="stage">
+      <div id="status-toast" class="pointer-events-none absolute left-1/2 top-4 z-20 -translate-x-1/2 rounded-full bg-white/90 px-6 py-2 text-center text-base font-bold opacity-0 shadow-md transition-all duration-200 border-2 border-pink-200"></div>
+      <div id="balloon-field" class="absolute inset-0"></div>
+      <div class="cloud-bg"></div>
+
+      <!-- 귀여운 캐릭터 말풍선 -->
+      <div class="bubble-note px-3 py-1.5 text-center text-slate-700">
+       <p id="mascot-bubble">약수를 터뜨려봐!</p>
+      </div>
+      <div class="mascot" aria-hidden="true">
+       <div class="mascot-head text-center">
+        <span class="mascot-eye"></span><span class="mascot-eye"></span>
+        <div class="mascot-mouth"></div>
+       </div>
+      </div>
+     </section>
+    </main>
+
+    <div id="crosshair" class="crosshair" aria-hidden="true">
+      <div class="crosshair-ring"></div>
+    </div>
+
+    <!-- 시작 화면 -->
+    <section id="start-overlay" class="overlay absolute inset-0 grid place-items-center p-4">
+     <div class="panel w-full max-w-sm p-6 text-center">
+      <div class="mx-auto mb-3 grid h-16 w-16 place-items-center rounded-2xl bg-pink-100 text-pink-500 text-3xl font-bold">
+        🎯
+      </div>
+      <h2 class="title-font text-2xl font-bold text-slate-700">약수 게임 시작하기</h2>
+      <p class="mt-2 text-sm text-slate-500 font-bold">1분 동안 제한된 시간 안에<br>약수 풍선을 가장 많이 터뜨려 보세요!</p>
+      
+      <form id="start-form" class="mt-5 space-y-3">
+       <input id="player-name" class="w-full rounded-2xl border-3 border-sky-200 bg-sky-50 px-4 py-2.5 text-center font-bold text-slate-700 outline-none focus:border-pink-300" type="text" placeholder="닉네임을 입력하세요" maxlength="12" required> 
+       <button class="action-button flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-lg font-bold" type="submit">
+         게임 시작하기! 🚀
+       </button>
+      </form>
+     </div>
+    </section>
+
+    <!-- 결과 화면 -->
+    <section id="result-overlay" class="overlay absolute inset-0 hidden place-items-center p-4">
+     <div class="panel w-full max-w-sm p-6 text-center">
+      <div class="mx-auto mb-2 text-5xl">🏆</div>
+      <h2 class="title-font text-2xl font-bold text-slate-700">게임 종료!</h2>
+      <p class="mt-2 text-xs font-bold text-slate-400">최종 점수</p>
+      <p id="final-score" class="title-font text-5xl font-extrabold text-pink-500 my-1">0</p>
+      
+      <button id="restart-button" class="action-button mt-5 flex w-full items-center justify-center gap-2 rounded-2xl py-3 text-lg font-bold" type="button">
+        다시 도전하기 🔄
+      </button>
+     </div>
+    </section>
+
+    <template id="balloon-template">
+      <button class="balloon" type="button"><span class="balloon-number"></span></button>
+    </template>
+  </div>
+
+  <script>
+    // 게임 시간: 60초 (1분)
+    const GAME_TIME = 60;
+
+    const gameState = {
+      active: false, score: 0, timeLeft: GAME_TIME, target: 1, divisors: [],
+      remaining: new Set(), playerName: "", timerId: null, movementId: null,
+      balloons: [], audioContext: null
+    };
+
+    // 귀여운 파스텔 풍선 색상
+    const palette = ["#ff9aa2", "#ffb7b2", "#ffdac1", "#e2f0cb", "#b5ead7", "#c7ceea"];
+    const candidates = Array.from({ length: 100 }, (_, i) => i + 1).filter(n => getDivisors(n).length <= 8);
+
+    function getDivisors(number) {
+      return Array.from({ length: number }, (_, i) => i + 1).filter(value => number % value === 0);
+    }
+
+    function formatTime(seconds) {
+      return String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+    }
+
+    function updateHud() {
+      document.getElementById("target-number").textContent = gameState.target;
+      document.getElementById("remaining-count").textContent = gameState.remaining.size;
+      document.getElementById("score-value").textContent = gameState.score;
+      document.getElementById("time-value").textContent = formatTime(gameState.timeLeft);
+    }
+
+    function showStatus(message, color) {
+      const toast = document.getElementById("status-toast");
+      toast.textContent = message;
+      toast.style.color = color;
+      toast.style.opacity = "1";
+      clearTimeout(showStatus.timer);
+      showStatus.timer = setTimeout(() => { toast.style.opacity = "0"; }, 900);
+    }
+
+    function startAudio() {
+      if (!gameState.audioContext) gameState.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (gameState.audioContext.state === "suspended") gameState.audioContext.resume();
+    }
+
+    function shootSound(correct) {
+      if (!gameState.audioContext) return;
+      const ctx = gameState.audioContext;
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = correct ? "triangle" : "sawtooth";
+      oscillator.frequency.setValueAtTime(correct ? 400 : 150, ctx.currentTime);
+      oscillator.frequency.exponentialRampToValueAtTime(correct ? 800 : 80, ctx.currentTime + .12);
+      gain.gain.setValueAtTime(.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.15, ctx.currentTime + .01);
+      gain.gain.exponentialRampToValueAtTime(.0001, ctx.currentTime + .14);
+      oscillator.connect(gain).connect(ctx.destination);
+      oscillator.start();
+      oscillator.stop(ctx.currentTime + .15);
+    }
+
+    function clearBalloons() {
+      cancelAnimationFrame(gameState.movementId);
+      gameState.balloons = [];
+      document.getElementById("balloon-field").replaceChildren();
+    }
+
+    function makeQuestion() {
+      clearBalloons();
+      gameState.target = candidates[Math.floor(Math.random() * candidates.length)];
+      gameState.divisors = getDivisors(gameState.target);
+      gameState.remaining = new Set(gameState.divisors);
+      const values = [...gameState.divisors];
+      const extras = Math.max(0, 10 - values.length);
+
+      while (values.length < gameState.divisors.length + extras) {
+        const value = Math.floor(Math.random() * 100) + 1;
+        if (!values.includes(value) && gameState.target % value !== 0) values.push(value);
+      }
+
+      values.sort(() => Math.random() - .5);
+      const field = document.getElementById("balloon-field");
+      const template = document.getElementById("balloon-template");
+
+      values.forEach((value, index) => {
+        const fragment = template.content.cloneNode(true);
+        const balloon = fragment.querySelector(".balloon");
+        balloon.querySelector(".balloon-number").textContent = value;
+        balloon.dataset.value = value;
+        balloon.style.background = palette[index % palette.length];
+        balloon.style.setProperty("--bob-duration", (2.8 + Math.random() * 1.5) + "s");
+
+        const item = {
+          x: 10 + Math.random() * 75, y: 15 + Math.random() * 60,
+          vx: (Math.random() > .5 ? 1 : -1) * (.08 + Math.random() * .1),
+          vy: (Math.random() > .5 ? 1 : -1) * (.06 + Math.random() * .08), 
+          el: balloon
+        };
+        balloon.style.left = item.x + "%";
+        balloon.style.top = item.y + "%";
+        balloon.addEventListener("click", () => hitBalloon(item, value));
+        gameState.balloons.push(item);
+        field.appendChild(fragment);
+      });
+      updateHud();
+      moveBalloons();
+    }
+
+    function moveBalloons() {
+      if (!gameState.active) return;
+      gameState.balloons.forEach(item => {
+        if (!item.el.isConnected) return;
+        item.x += item.vx;
+        item.y += item.vy;
+        if (item.x < 8 || item.x > 88) item.vx *= -1;
+        if (item.y < 12 || item.y > 75) item.vy *= -1;
+        item.el.style.left = item.x + "%";
+        item.el.style.top = item.y + "%";
+      });
+      gameState.movementId = requestAnimationFrame(moveBalloons);
+    }
+
+    function hitBalloon(item, value) {
+      if (!gameState.active || item.el.classList.contains("popped")) return;
+      const correct = gameState.remaining.has(value);
+      shootSound(correct);
+      item.el.classList.add("popped");
+
+      if (correct) {
+        const points = 10;
+        gameState.score += points;
+        gameState.remaining.delete(value);
+        showStatus("정답! +" + points + "점 🎈", "#2e7d32");
+        updateHud();
+        setTimeout(() => item.el.remove(), 200);
+        if (gameState.remaining.size === 0) {
+          setTimeout(() => {
+            if (gameState.active) {
+              showStatus("성공! 다음 숫자로! ✨", "#6a1b9a");
+              makeQuestion();
+            }
+          }, 400);
+        }
+      } else {
+        gameState.score = Math.max(0, gameState.score - 5);
+        showStatus("앗, 약수가 아니에요! -5점 💦", "#c62828");
+        updateHud();
+        setTimeout(() => item.el.remove(), 200);
+      }
+    }
+
+    function beginGame() {
+      gameState.active = true;
+      gameState.score = 0;
+      gameState.timeLeft = GAME_TIME; // 1분 세팅
+      document.getElementById("start-overlay").classList.add("hidden");
+      document.getElementById("result-overlay").classList.add("hidden");
+      document.getElementById("crosshair").style.display = "block";
+      startAudio();
+      makeQuestion();
+      clearInterval(gameState.timerId);
+      gameState.timerId = setInterval(() => {
+        gameState.timeLeft -= 1;
+        updateHud();
+        if (gameState.timeLeft <= 0) endGame();
+      }, 1000);
+    }
+
+    function endGame() {
+      if (!gameState.active) return;
+      gameState.active = false;
+      clearInterval(gameState.timerId);
+      cancelAnimationFrame(gameState.movementId);
+      document.getElementById("crosshair").style.display = "none";
+      document.getElementById("final-score").textContent = gameState.score;
+      document.getElementById("result-overlay").classList.remove("hidden");
+    }
+
+    document.getElementById("start-form").addEventListener("submit", event => {
+      event.preventDefault();
+      gameState.playerName = document.getElementById("player-name").value.trim() || "플레이어";
+      beginGame();
+    });
+
+    document.getElementById("restart-button").addEventListener("click", () => {
+      clearBalloons();
+      document.getElementById("result-overlay").classList.add("hidden");
+      document.getElementById("start-overlay").classList.remove("hidden");
+    });
+
+    document.addEventListener("mousemove", event => {
+      const crosshair = document.getElementById("crosshair");
+      crosshair.style.left = event.clientX + "px";
+      crosshair.style.top = event.clientY + "px";
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+    });
+  </script>
+ </body>
+</html>
